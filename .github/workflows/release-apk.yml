@@ -54,8 +54,10 @@ jobs:
       - name: Attach APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TARGET_TAG: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || 'v1.0.0' }}
+          TARGET_TAG: ${{ github.event.inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
         run: |
-          if gh release view "$TARGET_TAG" >/dev/null 2>&1; then
+          if [ -n "$TARGET_TAG" ] && gh release view "$TARGET_TAG" >/dev/null 2>&1; then
             gh release upload "$TARGET_TAG" app/build/outputs/apk/debug/app-debug.apk --clobber
+          else
+            echo "No release tag specified; APK uploaded as workflow artifact."
           fi

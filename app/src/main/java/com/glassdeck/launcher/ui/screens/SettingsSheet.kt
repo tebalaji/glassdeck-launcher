@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.glassdeck.launcher.data.LauncherFont
 import com.glassdeck.launcher.data.LauncherState
 import com.glassdeck.launcher.data.SwipeDownAction
+import com.glassdeck.launcher.system.SystemActions
 import com.glassdeck.launcher.ui.components.GlassCard
 import com.glassdeck.launcher.ui.components.GlassPill
 import com.glassdeck.launcher.ui.theme.LocalGlassTokens
@@ -32,6 +33,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsSheet(
     state: LauncherState,
+    lockServiceStatus: SystemActions.LockServiceStatus,
     onFrostChange: (Float) -> Unit,
     onOrbsToggle: (Boolean) -> Unit,
     onColumnsChange: (Int) -> Unit,
@@ -251,9 +253,17 @@ fun SettingsSheet(
                     subtitle = "Open Android's Home app picker",
                     onClick = onOpenDefaultLauncherPicker
                 )
+                val lockSubtitle = when (lockServiceStatus) {
+                    SystemActions.LockServiceStatus.ACTIVE ->
+                        "Active — double-tap the clock or empty space to lock"
+                    SystemActions.LockServiceStatus.ENABLED_NOT_CONNECTED ->
+                        "Enabled, waiting to connect — toggle Off & On in Accessibility"
+                    SystemActions.LockServiceStatus.DISABLED ->
+                        "Not enabled — tap to open Accessibility settings"
+                }
                 SettingsActionButton(
-                    title = "Enable Double-Tap to Lock",
-                    subtitle = "Turn on 'GlassDeck Lock Helper' in Accessibility",
+                    title = "Double-Tap to Lock Helper",
+                    subtitle = lockSubtitle,
                     onClick = onOpenAccessibilitySettings
                 )
                 SettingsActionButton(

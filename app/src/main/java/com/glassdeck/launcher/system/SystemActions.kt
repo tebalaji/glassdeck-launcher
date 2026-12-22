@@ -109,6 +109,38 @@ object SystemActions {
         runCatching { context.startActivity(intent) }
     }
 
+    fun openAppInfo(context: Context) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = android.net.Uri.fromParts("package", context.packageName, null)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    enum class LockServiceStatus {
+        ACTIVE,
+        ENABLED_NOT_CONNECTED,
+        DISABLED
+    }
+
+    fun getLockServiceStatus(context: Context): LockServiceStatus {
+        if (LockScreenService.instance != null) {
+            return LockServiceStatus.ACTIVE
+        }
+        val expected = android.content.ComponentName(context, LockScreenService::class.java)
+            .flattenToString()
+        val expectedShort = android.content.ComponentName(context, LockScreenService::class.java)
+            .flattenToShortString()
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ).orEmpty()
+        val listed = enabled.split(':').any {
+            it.equals(expected, ignoreCase = true) || it.equals(expectedShort, ignoreCase = true)
+        }
+        return if (listed) LockServiceStatus.ENABLED_NOT_CONNECTED else LockServiceStatus.DISABLED
+    }
+
     fun tryLockScreen(): Boolean {
         return LockScreenService.instance?.lockScreen() == true
     }

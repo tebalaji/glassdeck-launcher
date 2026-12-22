@@ -11,9 +11,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.glassdeck.launcher.data.AgendaEvent
 import com.glassdeck.launcher.data.AppInfo
@@ -65,11 +74,17 @@ fun LauncherApp(
     var overlay by remember { mutableStateOf(ActiveOverlay.NONE) }
     var focusSearchOnOpen by remember { mutableStateOf(false) }
     var torchEnabled by remember { mutableStateOf(false) }
+    var lockServiceStatus by remember { mutableStateOf(SystemActions.getLockServiceStatus(context)) }
+    var showLockSetupDialog by remember { mutableStateOf(false) }
 
     var timeText by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
     var batteryPercent by remember { mutableIntStateOf(SystemActions.getBatteryPercent(context)) }
     var nextAlarm by remember { mutableStateOf(SystemActions.getNextAlarmLabel(context)) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        lockServiceStatus = SystemActions.getLockServiceStatus(context)
+    }
 
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -189,12 +204,9 @@ fun LauncherApp(
                     onOpenWifi = { SystemActions.openWifiPanel(context) },
                     onOpenFocus = { SystemActions.openSoundOrFocusSettings(context) },
                     onLockScreen = {
+                        lockServiceStatus = SystemActions.getLockServiceStatus(context)
                         if (!SystemActions.tryLockScreen()) {
-                            Toast.makeText(
-                                context,
-                                "Enable 'GlassDeck Lock Helper' in Settings → Accessibility",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            showLockSetupDialog = true
                         }
                     }
                 )
@@ -235,6 +247,7 @@ fun LauncherApp(
                 ) {
                     SettingsSheet(
                         state = state,
+                        lockServiceStatus = lockServiceStatus,
                         onFrostChange = preferences::setGlassFrost,
                         onOrbsToggle = preferences::setShowAmbientOrbs,
                         onColumnsChange = preferences::setGridColumns,
@@ -253,6 +266,59 @@ fun LauncherApp(
                             Toast.makeText(context, "Layout reset", Toast.LENGTH_SHORT).show()
                         },
                         onClose = { overlay = ActiveOverlay.NONE }
+                    )
+                }
+
+                if (showLockSetupDialog) {
+                    val isReconnecting =
+                        lockServiceStatus == SystemActions.LockServiceStatus.ENABLED_NOT_CONNECTED
+                    AlertDialog(
+                        onDismissRequest = { showLockSetupDialog = false },
+                        title = {
+                            Text(
+                                if (isReconnecting) "Reconnect Lock Helper"
+                                else "Enable Double-Tap to Lock"
+                            )
+                        },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (isReconnecting) {
+                                    Text(
+                                        text = "GlassDeck Lock Helper is turned ON in Android Accessibility, but Android hasn't connected it yet. Open Accessibility, toggle it OFF and back ON once.",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                } else {
+                                    Text(
+                                        text = "To lock the screen while keeping fingerprint/face unlock working, turn on 'GlassDeck Lock Helper' in Accessibility.",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        text = "1. On Android 13+, if the toggle is greyed out, tap 'App Info' → ⋮ (top-right) → Allow restricted settings.",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        text = "2. Tap 'Accessibility' → Installed apps → GlassDeck Lock Helper → Turn ON.",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showLockSetupDialog = false
+                                SystemActions.openAccessibilitySettings(context)
+                            }) {
+                                Text("Accessibility")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                showLockSetupDialog = false
+                                SystemActions.openAppInfo(context)
+                            }) {
+                                Text("App Info")
+                            }
+                        }
                     )
                 }
             }

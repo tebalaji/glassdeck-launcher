@@ -95,7 +95,7 @@ fun DashboardScreen(
     var dragAccum by remember { mutableFloatStateOf(0f) }
     val scrollState = rememberScrollState()
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
@@ -103,33 +103,47 @@ fun DashboardScreen(
                     onDoubleTap = { onLockScreen() }
                 )
             }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragStart = { dragAccum = 0f },
-                    onVerticalDrag = { _, dragAmount ->
-                        dragAccum += dragAmount
-                    },
-                    onDragEnd = {
-                        if (dragAccum < -95f) {
-                            onOpenDrawer(false)
-                        } else if (dragAccum > 95f && scrollState.value == 0) {
-                            onSwipeDown()
-                        }
-                        dragAccum = 0f
-                    }
-                )
-            }
-            .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Hero At-a-Glance Clock Card
-        GlassCard(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onOpenClock() },
-            cornerRadius = 28.dp
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { dragAccum = 0f },
+                        onVerticalDrag = { _, dragAmount ->
+                            dragAccum += dragAmount
+                        },
+                        onDragEnd = {
+                            if (dragAccum < -95f) {
+                                onOpenDrawer(false)
+                            } else if (dragAccum > 95f && scrollState.value == 0) {
+                                onSwipeDown()
+                            }
+                            dragAccum = 0f
+                        }
+                    )
+                }
+                .verticalScroll(scrollState)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = { onLockScreen() }
+                    )
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Hero At-a-Glance Clock Card (single-tap opens Clock, double-tap locks screen)
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { onOpenClock() },
+                            onDoubleTap = { onLockScreen() }
+                        )
+                    },
+                cornerRadius = 28.dp
+            ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -197,7 +211,7 @@ fun DashboardScreen(
                                 .background(tokens.accentEmerald)
                         )
                         Text(
-                            text = "Double-tap to lock · Swipe up for apps",
+                            text = "Double-tap clock or space to lock · Swipe up",
                             style = MaterialTheme.typography.labelSmall,
                             color = tokens.secondaryText
                         )
@@ -534,6 +548,7 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
         }
     }
 }
