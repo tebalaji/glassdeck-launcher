@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GlassDeck</string>
+    <string name="lock_service_label">GlassDeck Lock Helper</string>
+    <string name="lock_service_description">Allows double-tapping empty space on the GlassDeck home screen to lock your phone.</string>
+</resources>
